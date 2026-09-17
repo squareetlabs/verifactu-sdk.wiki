@@ -64,3 +64,38 @@ String hash2 = HashHelper.generateInvoiceHash(
 Ambas producen el mismo resultado; usa la que mejor se adapte a tu contexto (la de `Map` valida explícitamente que no falte ningún campo requerido).
 
 Ejemplos completos: [`ChainingExample.java`](https://github.com/squareetlabs/verifactu-sdk/blob/main/src/test/java/com/squareetlabs/verifactu/examples/ChainingExample.java) y [`HashHelperExample.java`](https://github.com/squareetlabs/verifactu-sdk/blob/main/src/test/java/com/squareetlabs/verifactu/examples/HashHelperExample.java).
+
+## El hash y el encadenamiento son iguales en modo VERI\*FACTU y en NO VERI\*FACTU
+
+El RD 1007/2023 exige que, aunque el sistema no remita el registro en tiempo real a la AEAT ("Requerimiento" / NO VERI\*FACTU), la huella se siga calculando y encadenando **exactamente igual** que en modo VERI\*FACTU — es la misma huella la que se usa en ambos casos. `AeatClient.sendInvoice()`/`sendAnnulment()` respetan esto: calculan y encadenan el hash de forma idéntica sea `verifactuMode` `true` o `false`; lo único que cambia es si el registro se transmite por SOAP a la AEAT o se firma con XAdES y se conserva en local (ver [Firma digital XAdES](Firma-Digital-XAdES) y la respuesta devuelta, campo `submittedToAeat`).
+
+## `hashInput`: la cadena exacta usada para calcular el hash
+
+Desde la versión `1.3.0`, tanto la respuesta de `sendInvoice`/`sendAnnulment` como las variantes de `HashHelper` que reciben un `Map` (`generateInvoiceHash(Map)`, `generateAnnulmentHash(Map)`) devuelven, además del `hash`, la clave `inputString` (o `hashInput` en la respuesta de `AeatClient`): la cadena de texto **exacta**, ya concatenada con los separadores `&`, sobre la que se calculó el SHA-256. Persistir esta cadena junto al hash es lo que permite una re-verificación posterior fiable e independiente del registro:
+
+```java
+Map<String, Object> response = client.sendInvoice(invoice, previousResponse);
+String hash = (String) response.get("hash");
+String hashInput = (String) response.get("hashInput");
+// Persiste ambos (hash + hashInput) junto al registro en tu base de datos.
+```
+
+## Verificar la huella de un registro: `HashHelper.verify(hash, inputString)`
+
+En modo NO VERI\*FACTU, la normativa exige además que el sistema **ofrezca la posibilidad de comprobar las huellas** de los registros generados. Para eso, `HashHelper` expone:
+
+```java
+boolean esValida = HashHelper.verify(hashAlmacenado, hashInputAlmacenado);
+```
+
+Devuelve `true` solo si `hashAlmacenado` es exactamente el SHA-256 de `hashInputAlmacenado` (comparación insensible a mayúsculas/minúsculas), es decir, si el registro no ha sido alterado desde que se generó. Si cualquiera de los dos argumentos es `null`, devuelve `false`.
+
+## Comprobación obligatoria del encadenamiento al crear cada nuevo registro
+
+Además de poder verificar huellas sueltas, el RD 1007/2023 exige que, **al crear cada nuevo registro**, el sistema compruebe obligatoriamente que el encadenamiento con el anterior es correcto: que la huella del registro anterior almacenada localmente coincide con la que realmente le corresponde (es decir, que ese registro anterior tampoco fue alterado). En la práctica, esto significa que antes de llamar a `sendInvoice`/`sendAnnulment` para el siguiente registro de la cadena, tu aplicación debería:
+
+1. Recuperar el último registro persistido de la cadena (hash + `hashInput` + los campos que lo identifican).
+2. Verificarlo con `HashHelper.verify(hash, hashInput)`.
+3. Solo si es válido, usar ese `hash` como `previous_hash`/`previous` del nuevo registro.
+
+Si la verificación falla, la cadena está corrompida y **no se debe generar un nuevo registro** hasta resolver la incidencia (es responsabilidad de la aplicación que integra el SDK bloquear la generación y alertar; el SDK no impone esta política por sí solo, solo ofrece la primitiva `verify`).
