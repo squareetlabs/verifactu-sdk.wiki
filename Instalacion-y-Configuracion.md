@@ -8,14 +8,14 @@
 <dependency>
     <groupId>com.squareetlabs</groupId>
     <artifactId>verifactu</artifactId>
-    <version>1.1.0</version>
+    <version>1.2.0</version>
 </dependency>
 ```
 
 ### Gradle
 
 ```groovy
-implementation 'com.squareetlabs:verifactu:1.1.0'
+implementation 'com.squareetlabs:verifactu:1.2.0'
 ```
 
 ### Desde el código fuente
@@ -67,14 +67,13 @@ AeatClient client = new AeatClient(
     certPassword,    // Contraseña del certificado
     config,          // VeriFactuConfig
     production,      // false = preproducción (prewww10.aeat.es), true = producción
-    verifactuMode    // true = modo VERI*FACTU (con encadenamiento), false = NO VERI*FACTU (requerimiento)
+    verifactuMode    // true = modo VERI*FACTU (remisión síncrona), false = NO VERI*FACTU (requerimiento)
 );
 ```
 
 - El **certificado** debe pertenecer a quien se autentica frente a la Sede Electrónica de la AEAT: normalmente el emisor, o el **representante** si aplica ese mecanismo (ver [Representación de terceros](Representacion-de-Terceros)).
-- `AeatClient` cachea internamente el servicio SOAP (carga el WSDL una sola vez por JVM), así que reutiliza la misma instancia de `AeatClient` para varias facturas en lugar de crear una nueva por cada envío.
-
-> ⚠️ **Limitación crítica conocida sobre el WSDL** — ver [Solución de problemas](Solucion-de-Problemas#el-wsdl-no-se-encuentra-al-usar-el-sdk-como-dependencia) antes de desplegar en producción como dependencia de Maven Central.
+- `AeatClient` cachea internamente el servicio SOAP (carga el WSDL una sola vez por JVM), así que reutiliza la misma instancia de `AeatClient` para varias facturas en lugar de crear una nueva por cada envío. (El WSDL solo se carga de forma perezosa la primera vez que se hace una llamada SOAP real, es decir, solo en modo VERI\*FACTU — en NO VERI\*FACTU nunca se toca.)
+- `verifactuMode` **no afecta al cálculo ni encadenamiento del hash** (es idéntico en ambos modos): solo decide si el registro se remite por SOAP a la AEAT (`true`) o se firma con XAdES y se conserva en local sin remitir (`false`). Ver [Encadenamiento y hash](Encadenamiento-y-Hash) y [Firma digital XAdES](Firma-Digital-XAdES) para el detalle completo.
 
 ## Importante: de dónde saca `AeatClient` cada dato
 
