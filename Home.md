@@ -18,6 +18,10 @@ Todos los ejemplos de código de estas páginas tienen su equivalente **compilab
 - [Firma digital XAdES](Firma-Digital-XAdES)
 - [Solución de problemas](Solucion-de-Problemas)
 
+## Alcance y limitaciones
+
+El SDK cubre la remisión voluntaria VERI\*FACTU (altas, anulaciones, subsanaciones y reenvíos tras rechazo) y el registro firmado local en modo NO VERI\*FACTU. No cubre todavía la remisión bajo requerimiento, la consulta de registros presentados, los registros de evento ni los acuerdos de facturación. Detalle en el [README](https://github.com/squareetlabs/verifactu-sdk#alcance-y-limitaciones).
+
 ## Referencia de API (Javadoc)
 
 El Javadoc completo de todas las clases públicas se genera automáticamente en cada release y se publica junto al paquete en Maven Central, accesible en [javadoc.io/doc/com.squareetlabs/verifactu](https://javadoc.io/doc/com.squareetlabs/verifactu).

@@ -54,9 +54,17 @@ El NIF o la razón social del emisor no tienen el formato que acepta la AEAT (o 
 
 Resuelto en la 1.3.3: el instante se envía en ISO 8601 sin fracción de segundo, con el mismo valor en el XML y en la huella.
 
-## Los importes no coinciden y `InvoiceValidator` lo marca como inválido
+## `InvoiceValidator` avisa de que los importes no coinciden
 
-`InvoiceValidator` exige que `Σ base + Σ cuota + Σ recargo` coincida con `totalAmount` y que `Σ cuota + Σ recargo` coincida con `taxAmount` (tolerancia 0,02 € más 0,01 € por línea). Las líneas exentas, no sujetas y de inversión del sujeto pasivo solo suman base. Los importes negativos son legales en las rectificativas por diferencias.
+Es un **aviso**, no un error: la AEAT acepta el registro con errores cuando el total o la cuota total difieren más de 10 € del desglose (`Σ base + Σ cuota + Σ recargo`), y entonces hay que subsanarlo. No se comprueba con las claves de régimen 03, 05, 06, 08 y 09. La cuota repercutida de cada línea S1 sí se rechaza si difiere más de 10 € de base × tipo.
+
+## "Una factura F1 debe identificar al destinatario"
+
+La AEAT rechaza una F1, F3 o R1-R4 sin destinatarios, y una F2 o R5 con ellos. Si no puedes identificar al cliente, emite una factura simplificada (F2) o una F2 con la marca del art. 6.1.d (`setWithoutRecipientIdentification(true)`, solo válida en F2 y R5).
+
+## Reenviar una factura que la AEAT rechazó
+
+Un registro rechazado no existe en la AEAT. Para reenviarlo corregido (sin rectificativa) usa `setSubsanation(true)` y `setPreviousRejection("X")` (alta por rechazo). Ver la tabla de operaciones en el [README](https://github.com/squareetlabs/verifactu-sdk#reenv%C3%ADo-tras-un-rechazo-y-subsanaciones).
 
 ## ¿Dónde se configura el certificado del representante vs. el del emisor?
 

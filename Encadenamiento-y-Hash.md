@@ -103,3 +103,11 @@ Si la verificación falla, la cadena está corrompida y **no se debe generar un 
 ## Encadenar solo con registros aceptados
 
 La huella de un registro rechazado por la AEAT (`aeat_status = Incorrecto`) o que dio error no entra en la cadena. Pasa como `previous` el último registro aceptado, no el último enviado. Ver [Respuesta de la AEAT](Respuesta-de-la-AEAT).
+
+## Reenviar un registro rechazado
+
+Un registro rechazado no existe en la AEAT y su huella no forma parte de la cadena. Si lo corriges y lo reenvías sin emitir una rectificativa, es un **alta por rechazo** (`Subsanacion = S` y `RechazoPrevio = X`): `invoice.setSubsanation(true); invoice.setPreviousRejection("X");`. El nuevo registro se encadena con el último registro aceptado. Ver la tabla completa de operaciones en el [README](https://github.com/squareetlabs/verifactu-sdk#reenv%C3%ADo-tras-un-rechazo-y-subsanaciones).
+
+## Vectores oficiales de la huella
+
+El SDK se verifica con los tres ejemplos del documento oficial de la AEAT ("Detalle de las especificaciones técnicas para generación de la huella", v0.1.2). Los valores se recortan de espacios al inicio y al final, y `FechaHoraHusoGenRegistro` va en ISO 8601 (`2024-01-01T19:20:30+01:00`).

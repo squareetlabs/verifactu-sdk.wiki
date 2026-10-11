@@ -65,6 +65,8 @@ public Breakdown(String claveRegimen, String calificacionOperacion,
 | `OperationType.N1` | N1 | No sujeta por reglas de localización |
 | `OperationType.N2` | N2 | No sujeta por otras causas |
 
+Reglas de envío de la AEAT según la calificación: en **S1** el tipo impositivo y la cuota repercutida son obligatorios; en **S2** (solo F1, F3 y R1-R4) el SDK envía tipo `0` y cuota `0`, que la AEAT exige; en **N1/N2** y en las **operaciones exentas** (`Breakdown#setOperacionExenta`, E1 a E8) no se envían tipo, cuota ni recargo, solo la base. El impuesto de cada línea es IVA por defecto; `Breakdown#setTax("03")` indica IGIC, `"02"` IPSI y `"05"` otros (las reglas de tipos y recargos de IVA solo se aplican al IVA).
+
 ## Ejemplo: factura estándar (F1)
 
 ```java
@@ -99,7 +101,7 @@ invoice.setBreakdowns(Collections.singletonList(
 
 ## Ejemplo: F3, sustitución de facturas simplificadas
 
-Hay que indicar las facturas simplificadas que sustituye (`FacturasSustituidas`). El emisor de cada una es el de la configuración salvo que se indique otro:
+Las facturas simplificadas que sustituye se indican con `FacturasSustituidas` (opcional para la AEAT, que solo la admite en F3). El emisor de cada una es el de la configuración salvo que se indique otro:
 
 ```java
 invoice.setInvoiceType(InvoiceType.F3);
@@ -109,6 +111,13 @@ invoice.setSubstitutedInvoices(Arrays.asList(
 ```
 
 ## Destinatarios (`Recipient`)
+
+Regla de la AEAT por tipo de factura (la AEAT **rechaza** el registro si no se cumple):
+
+| Tipo | Destinatarios |
+|---|---|
+| F1, F3, R1, R2, R3, R4 | Obligatorios (al menos uno) |
+| F2, R5 | No admitidos |
 
 Un destinatario con NIF español se crea con nombre y NIF:
 
@@ -135,14 +144,21 @@ new Recipient("John Smith", "P1234567", "GB", "03");
 | `06` | Otro documento probatorio |
 | `07` | No censado |
 
-`InvoiceValidator` comprueba el país (código ISO válido), el tipo (02 a 07) y que el identificador no supere 20 caracteres.
+Reglas de la AEAT: con país `ES` solo valen los tipos `03` y `07`; el tipo `07` exige país `ES` y se acepta con errores (hay que subsanarlo cuando el NIF se cense); el tipo `02` no necesita país, debe tener la estructura del NIF-IVA de un Estado miembro (por ejemplo `FR` + 11 caracteres, `DE` + 9 dígitos) y solo vale en F1, F3 y R1-R4; el identificador no puede superar 20 caracteres.
 
 ### Factura sin identificar al destinatario (art. 6.1.d)
 
-Una factura completa (F1, F3, R1-R4) normalmente identifica al destinatario; sin él, `InvoiceValidator` avisa de que la AEAT puede rechazarla. Si de verdad no se identifica (art. 6.1.d RD 1619/2012), márcalo y deja los destinatarios vacíos:
+La marca `FacturaSinIdentifDestinatarioArt61d = S` solo se admite en **F2 y R5**, que no llevan destinatarios:
 
 ```java
-invoice.setWithoutRecipientIdentification(true); // FacturaSinIdentifDestinatarioArt61d = S
+invoice.setInvoiceType(InvoiceType.F2);
+invoice.setWithoutRecipientIdentification(true);
 ```
+
+Con la marca no se aplica el límite de 3.000 € de las facturas simplificadas. Una F1 sin destinatario no es válida: si no se puede identificar al cliente, emite una F2.
+
+### Factura simplificada cualificada (art. 7.2 y 7.3)
+
+`invoice.setQualifiedSimplified(true)` envía `FacturaSimplificadaArt7273 = S`; solo vale en F1, F3 y R1-R4.
 
 Ejemplos completos y compilables: [`InvoiceTypesExample.java`](https://github.com/squareetlabs/verifactu-sdk/blob/main/src/test/java/com/squareetlabs/verifactu/examples/InvoiceTypesExample.java).

@@ -1,6 +1,6 @@
 # Facturas rectificativas
 
-Las facturas rectificativas (`InvoiceType.R1` a `R5`) requieren informar `correctionType` (obligatorio: `InvoiceValidator` lo exige) y la factura que corrigen (`setRectifiedInvoices`). El tipo de rectificación determina cómo interpreta la AEAT la corrección:
+Las facturas rectificativas (`InvoiceType.R1` a `R5`) requieren informar `correctionType` (obligatorio en R1-R5 y solo admitido en ellas) y, en general, la factura que corrigen (`setRectifiedInvoices`, opcional para la AEAT). El tipo de rectificación determina cómo interpreta la AEAT la corrección:
 
 - **`"S"` (Sustitución)**: la nueva factura sustituye por completo a la original. Hay que informar además los importes **originales** en el bloque `ImporteRectificacion`.
 - **`"I"` (Por diferencia / Incremento)**: la factura rectificativa solo declara la **diferencia** respecto a la original. No se informa `ImporteRectificacion`.
@@ -82,6 +82,6 @@ invoice.setRectifiedInvoices(Arrays.asList(
     new InvoiceReference("B12345674", "F2026-002", LocalDate.of(2026, 1, 20)))); // otro emisor
 ```
 
-Cada referencia lleva número y fecha de expedición (el SDK la envía con formato `dd-MM-yyyy`) y, opcionalmente, el NIF del emisor. Si una rectificativa no indica ninguna, `InvoiceValidator` avisa (no bloquea). Las clases `originalInvoiceNumber`/`originalIssueDate` mencionadas en documentación antigua nunca existieron: esta es la forma de referenciar la original.
+Cada referencia lleva número y fecha de expedición (el SDK la envía con formato `dd-MM-yyyy`) y, opcionalmente, el NIF del emisor. La AEAT solo admite esta agrupación en R1-R5. Si una rectificativa no indica ninguna, `InvoiceValidator` avisa (no bloquea): la factura rectificada se identifica así salvo en los rappels y casos autorizados por la AEAT. Las clases `originalInvoiceNumber`/`originalIssueDate` mencionadas en documentación antigua nunca existieron: esta es la forma de referenciar la original.
 
 Ejemplos completos: [`InvoiceTypesExample.java`](https://github.com/squareetlabs/verifactu-sdk/blob/main/src/test/java/com/squareetlabs/verifactu/examples/InvoiceTypesExample.java) (`rectificativeBySubstitution()` / `rectificativeByDifference()`).
