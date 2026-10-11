@@ -104,6 +104,22 @@ Si la verificación falla, la cadena está corrompida y **no se debe generar un 
 
 La huella de un registro rechazado por la AEAT (`aeat_status = Incorrecto`) o que dio error no entra en la cadena. Pasa como `previous` el último registro aceptado, no el último enviado. Ver [Respuesta de la AEAT](Respuesta-de-la-AEAT).
 
+## Reenviar sin cambiar el registro: fecha de generación fija
+
+La huella incluye `FechaHoraHusoGenRegistro`. Si un envío falla por comunicación y el reintento calcula la fecha otra vez, el registro y su huella cambian. Para reenviar exactamente el mismo registro, fija la fecha una vez, guárdala con el registro y úsala en cada reintento:
+
+```java
+invoice.setGenerationTimestamp(generatedAt);   // ZonedDateTime guardado antes del primer envío
+annulment.setGenerationTimestamp(generatedAt); // igual en las anulaciones
+```
+
+- Sin valor, el cliente usa el instante actual (comportamiento anterior).
+- Se expresa en Europe/Madrid y se descartan las fracciones de segundo; el valor del XML y el de la huella son siempre el mismo.
+- El validador avisa si es posterior a la fecha del sistema (más de 5 minutos): la AEAT acepta el registro con errores.
+- El `previous` y el resto de datos también deben ser los mismos del primer intento.
+
+Ejemplo: [`IdempotentResendExample.java`](https://github.com/squareetlabs/verifactu-sdk/blob/main/src/test/java/com/squareetlabs/verifactu/examples/IdempotentResendExample.java).
+
 ## Reenviar un registro rechazado
 
 Un registro rechazado no existe en la AEAT y su huella no forma parte de la cadena. Si lo corriges y lo reenvías sin emitir una rectificativa, es un **alta por rechazo** (`Subsanacion = S` y `RechazoPrevio = X`): `invoice.setSubsanation(true); invoice.setPreviousRejection("X");`. El nuevo registro se encadena con el último registro aceptado. Ver la tabla completa de operaciones en el [README](https://github.com/squareetlabs/verifactu-sdk#reenv%C3%ADo-tras-un-rechazo-y-subsanaciones).

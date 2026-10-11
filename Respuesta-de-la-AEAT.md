@@ -45,4 +45,8 @@ Una **anulación** rechazada tampoco es un eslabón: el alta sigue vigente en la
 | 4116 | Formato de NIF incorrecto en `ObligadoEmision` | NIF y razón social del emisor |
 | 1244 | `FechaHoraHusoGenRegistro` con formato incorrecto | Resuelto desde 1.3.3 (ISO 8601 sin fracción) |
 
+## Registro duplicado
+
+Si la AEAT ya tiene un registro con el mismo identificador de factura (emisor, número y fecha), rechaza el nuevo como duplicado y lo indica en `aeat_record_errors[n].duplicate`: `requestId` (la petición que lo registró), `recordStatus` (`Correcta`, `AceptadaConErrores` o `Anulada`), `errorCode` y `errorMessage`. Un reenvío tras un fallo de comunicación con la misma fecha de generación (`setGenerationTimestamp`, ver [Encadenamiento y hash](Encadenamiento-y-Hash)) produce el mismo registro: si llega como duplicado con `recordStatus = Correcta`, el original ya estaba aceptado y no hay que hacer nada más.
+
 Ejemplo completo: [`ResponseHandlingExample.java`](https://github.com/squareetlabs/verifactu-sdk/blob/main/src/test/java/com/squareetlabs/verifactu/examples/ResponseHandlingExample.java).
