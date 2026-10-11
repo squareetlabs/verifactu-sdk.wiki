@@ -7,7 +7,7 @@ El SDK soporta todos los tipos de factura definidos por la AEAT a través del en
 | `InvoiceType.F1` | F1 | Factura (art. 6, 7.2 y 7.3 RD 1619/2012) — factura estándar |
 | `InvoiceType.F2` | F2 | Factura simplificada (art. 7.2 y 7.3 RD 1619/2012) |
 | `InvoiceType.F3` | F3 | Factura emitida en sustitución de facturas simplificadas facturadas y declaradas |
-| `InvoiceType.F4` | F4 | Asiento resumen de facturas |
+| `InvoiceType.F4` | F4 | Asiento resumen de facturas. **No admitido**: el esquema de la AEAT que usa el SDK no lo incluye |
 | `InvoiceType.R1` | R1 | Rectificativa (art. 80.1, 80.2 y 80.6 LIVA) |
 | `InvoiceType.R2` | R2 | Rectificativa (art. 80.3 LIVA) |
 | `InvoiceType.R3` | R3 | Rectificativa (art. 80.4 LIVA) |
@@ -93,28 +93,56 @@ invoice.setBreakdowns(Collections.singletonList(
     new Breakdown(RegimeType.GENERAL.getCode(), OperationType.S1.getCode(), 21.0, 10.00, 2.10)));
 ```
 
-## Ejemplo: asiento resumen (F4)
+## Asiento resumen (F4): no admitido
+
+`InvoiceType.F4` existe en el enum, pero el esquema de la AEAT que usa el SDK (`ClaveTipoFacturaType`) no lo incluye: `InvoiceValidator` lo rechaza ("Tipo de factura no admitido por la AEAT: F4") y `AeatClient` no lo envía.
+
+## Ejemplo: F3, sustitución de facturas simplificadas
+
+Hay que indicar las facturas simplificadas que sustituye (`FacturasSustituidas`). El emisor de cada una es el de la configuración salvo que se indique otro:
 
 ```java
-Invoice invoice = new Invoice();
-invoice.setInvoiceNumber("RESUMEN-2026-01");
-invoice.setIssueDate(LocalDate.now());
-invoice.setInvoiceType(InvoiceType.F4);
-invoice.setTotalAmount(5000.00);
-invoice.setTaxAmount(868.60);
-invoice.setBreakdowns(Collections.singletonList(
-    new Breakdown(RegimeType.GENERAL.getCode(), OperationType.S1.getCode(), 21.0, 4131.40, 868.60)));
+invoice.setInvoiceType(InvoiceType.F3);
+invoice.setSubstitutedInvoices(Arrays.asList(
+    new InvoiceReference("FS2026-001", LocalDate.of(2026, 10, 2)),
+    new InvoiceReference("FS2026-002", LocalDate.of(2026, 10, 3))));
 ```
 
 ## Destinatarios (`Recipient`)
 
+Un destinatario con NIF español se crea con nombre y NIF:
+
 ```java
-Recipient recipient = new Recipient("Cliente S.L.", "B87654321"); // nombre, NIF
+Recipient recipient = new Recipient("Cliente S.L.", "B12345674"); // nombre, NIF
 invoice.setRecipients(Collections.singletonList(recipient));
 ```
 
-`Recipient` **solo tiene `name` y `taxId`**; no existe un campo `country`. Esto tiene una implicación importante para destinatarios extranjeros:
+### Destinatarios extranjeros (`IDOtro`)
 
-> ⚠️ **Limitación conocida**: `AeatClient#buildRecipients` únicamente envía `NombreRazon` + `NIF` de cada destinatario. Todavía **no** rellena el bloque `IDOtro`/`CodigoPais` que la AEAT exige para identificar correctamente a clientes sin NIF español (necesario en exportaciones/entregas intracomunitarias con destinatarios extranjeros). Si tu caso de uso depende de esto, revisa `AeatClient.buildRecipients()` antes de usarlo en producción — es la mejora pendiente más relevante del cliente AEAT actual.
+Con país y tipo de documento, el destinatario se envía en el bloque `IDOtro` (`CodigoPais`, `IDType`, `ID`) en lugar de `NIF`:
+
+```java
+new Recipient("Client SARL", "FR12345678901", "FR", "02"); // nombre, identificador, país ISO 3166-1 alfa-2, tipo
+new Recipient("John Smith", "P1234567", "GB", "03");
+```
+
+| Tipo | Documento |
+|---|---|
+| `02` | NIF-IVA (el prefijo del identificador ya indica el país) |
+| `03` | Pasaporte |
+| `04` | Documento oficial del país de residencia |
+| `05` | Certificado de residencia |
+| `06` | Otro documento probatorio |
+| `07` | No censado |
+
+`InvoiceValidator` comprueba el país (código ISO válido), el tipo (02 a 07) y que el identificador no supere 20 caracteres.
+
+### Factura sin identificar al destinatario (art. 6.1.d)
+
+Una factura completa (F1, F3, R1-R4) normalmente identifica al destinatario; sin él, `InvoiceValidator` avisa de que la AEAT puede rechazarla. Si de verdad no se identifica (art. 6.1.d RD 1619/2012), márcalo y deja los destinatarios vacíos:
+
+```java
+invoice.setWithoutRecipientIdentification(true); // FacturaSinIdentifDestinatarioArt61d = S
+```
 
 Ejemplos completos y compilables: [`InvoiceTypesExample.java`](https://github.com/squareetlabs/verifactu-sdk/blob/main/src/test/java/com/squareetlabs/verifactu/examples/InvoiceTypesExample.java).

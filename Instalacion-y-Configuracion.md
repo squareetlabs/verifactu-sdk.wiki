@@ -8,14 +8,14 @@
 <dependency>
     <groupId>com.squareetlabs</groupId>
     <artifactId>verifactu</artifactId>
-    <version>1.2.0</version>
+    <version>1.4.0</version>
 </dependency>
 ```
 
 ### Gradle
 
 ```groovy
-implementation 'com.squareetlabs:verifactu:1.2.0'
+implementation 'com.squareetlabs:verifactu:1.4.0'
 ```
 
 ### Desde el código fuente

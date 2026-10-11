@@ -34,13 +34,29 @@ Es **esperado**: varios tests (p. ej. los relacionados con `AeatClientTest`) int
 
 Estás usando `invoice.setIssuedByThirdPartyOrRecipient("T")` sin rellenar `thirdPartyName`/`thirdPartyTaxId`. Ver [Representación de terceros](Representacion-de-Terceros) — ambos campos son obligatorios cuando el valor es `"T"`.
 
-## El destinatario extranjero no se envía correctamente
+## El destinatario extranjero
 
-`AeatClient.buildRecipients()` solo mapea `NombreRazon` + `NIF` de cada `Recipient`. No existe (todavía) soporte para el bloque `IDOtro`/`CodigoPais` que la AEAT exige para destinatarios sin NIF español. Ver la nota en [Tipos de factura](Tipos-de-Factura#destinatarios-recipient).
+Desde la 1.4.0 un destinatario con país y tipo de documento se envía en el bloque `IDOtro` (ver [Tipos de factura](Tipos-de-Factura)). Si indicas solo nombre y NIF, se envía como NIF español y la validación local exige que sea un NIF válido; un identificador extranjero con NIF-IVA, pasaporte, etc. necesita `new Recipient(nombre, id, "FR", "02")`.
+
+## La respuesta es `status=error` con "Validacion local: ..."
+
+El registro no pasó `InvoiceValidator` y no se firmó ni se envió nada. Cada motivo está en `validation_errors` (ver [Validación local](Validacion-de-Facturas)). Corrige los datos y vuelve a enviar.
+
+## La AEAT responde `Incorrecto` y no sé por qué
+
+Mira `aeat_error_code`, `aeat_error_message` y `aeat_record_errors` (ver [Respuesta de la AEAT](Respuesta-de-la-AEAT)). Con una versión anterior a 1.3.2 la respuesta solo traía `aeat_status`; actualiza.
+
+## Error 4116 / `NIF` del `ObligadoEmision` con formato incorrecto
+
+El NIF o la razón social del emisor no tienen el formato que acepta la AEAT (o son datos de prueba como `CIF0000`). Comprueba `VeriFactuConfig#setIssuerVat` con `InvoiceValidator.validate(config)`.
+
+## Error 1244: `FechaHoraHusoGenRegistro` con formato incorrecto
+
+Resuelto en la 1.3.3: el instante se envía en ISO 8601 sin fracción de segundo, con el mismo valor en el XML y en la huella.
 
 ## Los importes no coinciden y `InvoiceValidator` lo marca como inválido
 
-`InvoiceValidator` exige que `sum(base) + sum(cuota)` de todos los `Breakdown` coincida con `totalAmount` (tolerancia 0.02€), y que `sum(cuota)` coincida con `taxAmount`. Revisa que la suma de tus desgloses sea exactamente coherente con los totales declarados en el `Invoice`. Ver [Validación de facturas](Validacion-de-Facturas).
+`InvoiceValidator` exige que `Σ base + Σ cuota + Σ recargo` coincida con `totalAmount` y que `Σ cuota + Σ recargo` coincida con `taxAmount` (tolerancia 0,02 € más 0,01 € por línea). Las líneas exentas, no sujetas y de inversión del sujeto pasivo solo suman base. Los importes negativos son legales en las rectificativas por diferencias.
 
 ## ¿Dónde se configura el certificado del representante vs. el del emisor?
 

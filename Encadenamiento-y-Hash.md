@@ -99,3 +99,7 @@ Además de poder verificar huellas sueltas, el RD 1007/2023 exige que, **al crea
 3. Solo si es válido, usar ese `hash` como `previous_hash`/`previous` del nuevo registro.
 
 Si la verificación falla, la cadena está corrompida y **no se debe generar un nuevo registro** hasta resolver la incidencia (es responsabilidad de la aplicación que integra el SDK bloquear la generación y alertar; el SDK no impone esta política por sí solo, solo ofrece la primitiva `verify`).
+
+## Encadenar solo con registros aceptados
+
+La huella de un registro rechazado por la AEAT (`aeat_status = Incorrecto`) o que dio error no entra en la cadena. Pasa como `previous` el último registro aceptado, no el último enviado. Ver [Respuesta de la AEAT](Respuesta-de-la-AEAT).

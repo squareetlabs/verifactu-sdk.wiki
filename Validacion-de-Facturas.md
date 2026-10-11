@@ -1,57 +1,71 @@
-# Validación de facturas
+# Validación local
 
-`InvoiceValidator` realiza validaciones **locales** (sin llamar a la AEAT) sobre un `VeriFactuInvoice` antes de enviarlo. Es un buen primer filtro para detectar errores obvios antes de gastar una llamada SOAP real.
+`InvoiceValidator` valida **antes de enviar** lo que la AEAT rechaza, con mensajes legibles. Es un buen filtro para no gastar una llamada SOAP real con un registro que sabemos que fallará, y `AeatClient` lo ejecuta automáticamente antes de firmar y enviar.
 
 ## Uso
 
-`validate(...)` es un método **estático** — no se instancia `InvoiceValidator`:
+Todos los métodos son **estáticos** — no se instancia `InvoiceValidator`:
 
 ```java
-InvoiceValidator.ValidationResult result = InvoiceValidator.validate(invoice);
+ValidationResult result = InvoiceValidator.validate(invoice, config);   // factura, con el emisor de la configuración
+InvoiceValidator.validate(annulment, config);                           // anulación
+InvoiceValidator.validate(config);                                      // emisor, representante y sistema informático
+InvoiceValidator.validate(invoice);                                     // el emisor se toma de Invoice#getIssuerTaxId
 
-if (result.isValid()) {
-    System.out.println("Factura válida");
-} else {
-    System.out.println(result.getErrorMessage()); // todos los errores formateados en un solo String
-    // o iterar manualmente:
-    for (String error : result.getErrors()) {
-        System.out.println(error);
-    }
+if (!result.isValid()) {
+    System.out.println(result.getErrorMessage()); // lista formateada
+    for (String error : result.getErrors()) { ... }
+    result.getErrorSummary();                     // todos en una línea (logs, respuestas)
 }
+for (String warning : result.getWarnings()) { ... }
 ```
 
-`ValidationResult` expone:
+`ValidationResult` expone `isValid()`, `getErrors()`, `getWarnings()`, `getErrorMessage()`, `getErrorSummary()` y `toString()`. Las listas son inmutables.
 
-- `isValid()` → `boolean`
-- `getErrors()` → `List<String>`
-- `getErrorMessage()` → `String` con todos los errores formateados
-- `toString()` → equivalente a `getErrorMessage()`
+- **Errores**: la AEAT rechazará el registro o el SDK no puede representarlo. El resultado no es válido.
+- **Avisos**: datos sospechosos que la AEAT podría rechazar según el caso. No invalidan.
 
-## Qué valida exactamente
+## Qué ocurre al enviar
 
-1. **Campos obligatorios**: número de factura, fecha de emisión, tipo de factura.
-2. **NIF del emisor**: obligatorio; si `invoice` es una instancia de `Invoice` (POJO del SDK), lee `getIssuerTaxId()` mediante detección de tipo — si usas tu propia implementación de `VeriFactuInvoice`, este campo no forma parte de la interfaz, así que la validación del NIF del emisor solo funciona out-of-the-box con la clase `Invoice`.
-3. **NIF del cliente** (`customerTaxId`), si está presente.
-4. **Importes no negativos**: `totalAmount` y `taxAmount`.
-5. **Coherencia de importes**: `sum(base) + sum(cuota)` de todos los `Breakdown` debe coincidir con `totalAmount` (tolerancia de 0.02€ por redondeo), y `sum(cuota)` debe coincidir con `taxAmount`.
-6. **Desgloses individuales**: cada `Breakdown` debe tener base y cuota no negativas, y un tipo impositivo entre 0 y 100.
+`AeatClient.sendInvoice` y `sendAnnulment` ejecutan esta validación. Con errores **no se firma, no se encadena y no se envía nada**, y la respuesta es:
 
-> Nota: esta validación **no** comprueba nada relativo a rectificativas, encadenamiento ni representación de terceros — es una validación de consistencia aritmética y de formato, no de reglas de negocio fiscales completas.
+```
+status            = "error"
+message           = "Validacion local: <errores separados por ;>"
+validation_errors = [ "<error 1>", "<error 2>", ... ]
+```
+
+Ver [Respuesta de la AEAT](Respuesta-de-la-AEAT).
+
+## Qué valida
+
+**Facturas**
+1. Obligatorios y longitudes: número (máx. 60), fecha, tipo, razón social y NIF del emisor (máx. 120).
+2. **NIF/CIF/NIE** del emisor, destinatarios, tercero y referencias: formato y dígito de control. Los NIF especiales K, L y M se aceptan por formato.
+3. **Fecha de emisión** no posterior a hoy (Europe/Madrid).
+4. **Tipo de factura** admitido por el esquema: F1, F2, F3, R1-R5 (F4 no).
+5. **Importes**: numéricos y de hasta 12 dígitos enteros. Los **negativos son legales** (rectificativas por diferencias) y no son un error; en una factura que no es rectificativa solo generan un aviso.
+6. **Desglose**: de 1 a 12 líneas; cada una con exactamente una de `CalificacionOperacion` (S1, S2, N1, N2) u `OperacionExenta` (E1-E8); `ClaveRegimen` válida; tipo impositivo entre 0 y 100. Las líneas exentas, no sujetas y de inversión del sujeto pasivo solo suman base.
+7. **Coherencia**: `Σ base + Σ cuota + Σ recargo` = total, y `Σ cuota + Σ recargo` = cuota total (tolerancia 0,02 € más 0,01 € por línea).
+8. **Rectificativas**: tipo de rectificación obligatorio (`S` o `I`); por sustitución, importes corregidos; aviso si no indican la factura rectificada. **F3**: obligatorio indicar las facturas sustituidas.
+9. **Destinatarios**: razón social obligatoria; NIF válido o, si son extranjeros, país ISO válido, tipo de documento 02-07 e identificador de hasta 20 caracteres. Aviso si una factura completa (F1, F3, R1-R4) no identifica al destinatario ni está marcada como emitida sin identificación (art. 6.1.d); error si se marca así y además lleva destinatarios.
+10. Referencia externa (máx. 60), huella anterior (64 hexadecimales), tercero (`T` exige nombre y NIF).
+
+**Anulaciones**: número y fecha obligatorios, fecha no futura, NIF emisor, huella anterior, `GeneradoPor` (`T`/`D` exigen nombre y NIF del generador).
+
+**Configuración**: emisor, representante (nombre y NIF a la vez), desarrollador, y los límites del sistema informático (nombre máx. 30, identificador máx. 2, versión máx. 50, instalación máx. 100, indicadores `S`/`N`).
+
+> Esta validación comprueba formato, límites y coherencia. No comprueba que el NIF esté censado en la AEAT ni que el obligado haya otorgado representación al titular del certificado: eso solo lo sabe la AEAT.
 
 ## Validación de NIF / NIE / CIF
 
 `NifValidator` valida formato y dígito de control de identificadores fiscales españoles:
 
 ```java
-boolean isValid = NifValidator.isValid("B12345678");
-String idType = NifValidator.getIdType("B12345678"); // "NIF", "NIE", "CIF" o "UNKNOWN"
+boolean isValid = NifValidator.isValid("B72877814");
+String idType = NifValidator.getIdType("B72877814"); // "NIF", "NIE", "CIF" o "UNKNOWN"
 ```
 
-Soporta:
-- **NIF**: 8 dígitos + 1 letra de control.
-- **NIE**: `X`/`Y`/`Z` + 7 dígitos + 1 letra de control.
-- **CIF**: 1 letra de tipo de organización + 7 dígitos + 1 dígito o letra de control (según el tipo de organización).
-
-Ambos métodos son estáticos.
+Soporta **NIF** (8 dígitos + letra), **NIE** (`X`/`Y`/`Z` + 7 dígitos + letra) y **CIF** (letra de organización + 7 dígitos + dígito o letra de control). Ambos métodos son estáticos.
 
 Ejemplo completo: [`ValidationExample.java`](https://github.com/squareetlabs/verifactu-sdk/blob/main/src/test/java/com/squareetlabs/verifactu/examples/ValidationExample.java).
