@@ -28,9 +28,9 @@ En modo NO VERI\*FACTU (`submittedToAeat = false`) no hay respuesta de la AEAT: 
 
 Las claves `aeat_*` están siempre presentes (con `null`, lista vacía o cadena vacía si no hay dato).
 
-## Encadenar solo con registros aceptados
+## Encadenar con el último registro aceptado
 
-La huella de un registro rechazado no entra en la cadena de la AEAT. Pasa como `previous` solo respuestas aceptadas (o generadas en NO VERI\*FACTU); si el último fue rechazado o dio error, vuelve a pasar el último aceptado:
+Un registro rechazado por la AEAT no existe en su sistema. En las pruebas contra la preproducción de la AEAT, un registro rechazado, corregido y reenviado, encadenado con el último registro **aceptado**, fue aceptado. La normativa habla del "último registro de facturación generado" (Orden HAC/1177/2024, art. 7), así que si tu caso es distinto contrástalo con la AEAT. Pasa como `previous` solo respuestas aceptadas (o generadas en NO VERI\*FACTU); si el último fue rechazado o dio error, vuelve a pasar el último aceptado:
 
 ```java
 Map<String, Object> previous = ResponseHandlingExample.isChainable(lastResponse) ? lastResponse : lastAccepted;
@@ -47,6 +47,6 @@ Una **anulación** rechazada tampoco es un eslabón: el alta sigue vigente en la
 
 ## Registro duplicado
 
-Si la AEAT ya tiene un registro con el mismo identificador de factura (emisor, número y fecha), rechaza el nuevo como duplicado y lo indica en `aeat_record_errors[n].duplicate`: `requestId` (la petición que lo registró), `recordStatus` (`Correcta`, `AceptadaConErrores` o `Anulada`), `errorCode` y `errorMessage`. Un reenvío tras un fallo de comunicación con la misma fecha de generación (`setGenerationTimestamp`, ver [Encadenamiento y hash](Encadenamiento-y-Hash)) produce el mismo registro: si llega como duplicado con `recordStatus = Correcta`, el original ya estaba aceptado y no hay que hacer nada más.
+Si la AEAT ya tiene un registro con el mismo identificador de factura (emisor, número y fecha), rechaza el nuevo como duplicado y lo indica en `aeat_record_errors[n].duplicate`: `requestId` (la petición que lo registró), `recordStatus` (`Correcta`, `AceptadaConErrores` o `Anulada`), `errorCode` y `errorMessage`. Un reenvío tras un fallo de comunicación con la misma fecha de generación (`setGenerationTimestamp`, ver [Encadenamiento y hash](Encadenamiento-y-Hash)) y los mismos datos produce el mismo registro y la misma huella. La AEAT decide la duplicidad por el identificador de la factura (emisor, número y fecha), no por la huella, y no devuelve la huella del registro almacenado: un duplicado `Correcta` te dice que existe un registro con ese identificador, no que sea idéntico al tuyo. Concíliarlo como propio solo es razonable si un envío anterior sin respuesta pudo llegar y los datos y el eslabón anterior no han cambiado.
 
 Ejemplo completo: [`ResponseHandlingExample.java`](https://github.com/squareetlabs/verifactu-sdk/blob/main/src/test/java/com/squareetlabs/verifactu/examples/ResponseHandlingExample.java).

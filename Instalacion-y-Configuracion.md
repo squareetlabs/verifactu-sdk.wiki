@@ -44,7 +44,7 @@ VeriFactuConfig config = new VeriFactuConfig(
 | Setter | Valor por defecto | Campo AEAT |
 |---|---|---|
 | `setDeveloperName(String)` | `"SQUAREET LABS"` | `SistemaInformatico.NombreRazon` |
-| `setDeveloperNif(String)` | `"B12345678"` | `SistemaInformatico.NIF` |
+| `setDeveloperNif(String)` | `"B12345678"` (ficticio e inválido: **hay que configurarlo**) | `SistemaInformatico.NIF` |
 | `setSystemName(String)` | `"JavaVeriFactu"` | `SistemaInformatico.NombreSistemaInformatico` |
 | `setSystemId(String)` | `"JV"` | `SistemaInformatico.IdSistemaInformatico` |
 | `setSystemVersion(String)` | `"1.0"` | `SistemaInformatico.Version` |
@@ -52,6 +52,8 @@ VeriFactuConfig config = new VeriFactuConfig(
 | `setOnlyVerifactuCapable(String)` | `"S"` | `SistemaInformatico.TipoUsoPosibleSoloVerifactu` |
 | `setMultiObligatedCapable(String)` | `"N"` | `SistemaInformatico.TipoUsoPosibleMultiOT` |
 | `setHasMultipleObligated(String)` | `"N"` | `SistemaInformatico.IndicadorMultiplesOT` (valor de respaldo, ver [Multi-Tenant / SaaS](Multi-Tenant-SaaS)) |
+
+> ⚠️ **Desde la 1.4.2 el cliente valida la configuración antes de enviar** (`InvoiceValidator.validate(config)`): con el NIF de desarrollador por defecto, que no es válido, `sendInvoice` y `sendAnnulment` devuelven `status=error` en lugar de enviar un `SistemaInformatico` que la AEAT rechazaría. Configura siempre `setDeveloperNif` (y `setDeveloperName`).
 
 > ⚠️ **`setDeveloperName`/`setDeveloperNif` identifican al fabricante del software (vosotros como proveedores del SIF), no al cliente que factura.** Cambiadlos solo si vuestro sistema informático real tiene otro nombre/NIF que el genérico de SquareetLabs que trae por defecto.
 

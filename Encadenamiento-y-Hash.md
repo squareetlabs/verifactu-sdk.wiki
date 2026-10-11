@@ -102,7 +102,11 @@ Si la verificación falla, la cadena está corrompida y **no se debe generar un 
 
 ## Encadenar solo con registros aceptados
 
-La huella de un registro rechazado por la AEAT (`aeat_status = Incorrecto`) o que dio error no entra en la cadena. Pasa como `previous` el último registro aceptado, no el último enviado. Ver [Respuesta de la AEAT](Respuesta-de-la-AEAT).
+Un registro rechazado por la AEAT (`aeat_status = Incorrecto`) o que dio error no existe en su sistema: en las pruebas contra la preproducción, el siguiente registro encadenado con el último aceptado fue aceptado. La normativa habla del "último registro de facturación generado" (Orden HAC/1177/2024, art. 7); si tu caso es distinto, contrástalo con la AEAT. Pasa como `previous` el último registro aceptado, no el último enviado. Ver [Respuesta de la AEAT](Respuesta-de-la-AEAT).
+
+## `previous` debe estar completo
+
+`previous` es la respuesta de un registro aceptado y necesita `hash`, `number` y `date`: el XML del encadenamiento (`RegistroAnterior`) lleva número, fecha y huella. Desde la 1.4.2 el cliente devuelve `status=error` (`validation_errors`) si falta alguno, y también si informas `setPreviousHash` sin pasar `previous` (antes se calculaba la huella con ese valor y el XML decía `PrimerRegistro = S`, que la AEAT acepta con errores). Para el primer registro de la cadena, pasa `null` y no informes `previousHash`.
 
 ## Reenviar sin cambiar el registro: fecha de generación fija
 
