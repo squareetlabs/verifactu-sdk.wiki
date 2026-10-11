@@ -38,7 +38,12 @@ Estás usando `invoice.setIssuedByThirdPartyOrRecipient("T")` sin rellenar `thir
 
 Desde la 1.4.0 un destinatario con país y tipo de documento se envía en el bloque `IDOtro` (ver [Tipos de factura](Tipos-de-Factura)). Si indicas solo nombre y NIF, se envía como NIF español y la validación local exige que sea un NIF válido; un identificador extranjero con NIF-IVA, pasaporte, etc. necesita `new Recipient(nombre, id, "FR", "02")`.
 
+## La respuesta es `status=error` con `timeout=true` ("Tiempo de espera agotado")
+
+La AEAT no respondió dentro de `connectTimeoutMillis` (10 s por defecto) o `readTimeoutMillis` (30 s). **El registro pudo llegar a registrarse** aunque la respuesta no llegara: reenvíalo sin cambios, con la misma fecha de generación (`setGenerationTimestamp`) y el mismo `previous`, y trata un duplicado como un posible acierto (ver [Respuesta de la AEAT](Respuesta-de-la-AEAT) y [Encadenamiento y hash](Encadenamiento-y-Hash)). Si guardas el registro en una transacción de base de datos, mantén los timeouts por debajo del tiempo de espera de bloqueo de tu base de datos. Puedes ajustarlos con `setConnectTimeoutMillis` y `setReadTimeoutMillis`.
+
 ## La respuesta es `status=error` con "Validacion local: ..."
+
 
 El registro no pasó `InvoiceValidator` y no se firmó ni se envió nada. Cada motivo está en `validation_errors` (ver [Validación local](Validacion-de-Facturas)). Corrige los datos y vuelve a enviar.
 

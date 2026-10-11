@@ -45,6 +45,8 @@ VeriFactuConfig config = new VeriFactuConfig(
 |---|---|---|
 | `setDeveloperName(String)` | `"SQUAREET LABS"` | `SistemaInformatico.NombreRazon` |
 | `setDeveloperNif(String)` | `"B12345678"` (ficticio e inválido: **hay que configurarlo**) | `SistemaInformatico.NIF` |
+| `setConnectTimeoutMillis(int)` | `10000` | Tiempo máximo para conectar con la AEAT (ms, mayor que 0) |
+| `setReadTimeoutMillis(int)` | `30000` | Tiempo máximo de espera de la respuesta de la AEAT (ms, mayor que 0) |
 | `setSystemName(String)` | `"JavaVeriFactu"` | `SistemaInformatico.NombreSistemaInformatico` |
 | `setSystemId(String)` | `"JV"` | `SistemaInformatico.IdSistemaInformatico` |
 | `setSystemVersion(String)` | `"1.0"` | `SistemaInformatico.Version` |
