@@ -119,7 +119,9 @@ annulment.setGenerationTimestamp(generatedAt); // igual en las anulaciones
 
 - Sin valor, el cliente usa el instante actual (comportamiento anterior).
 - Se expresa en Europe/Madrid y se descartan las fracciones de segundo; el valor del XML y el de la huella son siempre el mismo.
-- El validador avisa si es posterior a la fecha del sistema (más de 5 minutos): la AEAT acepta el registro con errores.
+- La AEAT exige que la fecha de generación sea la fecha actual de su sistema, con un margen de **240 segundos** (código 2004). Fuera del margen, en cualquiera de los dos sentidos, acepta el registro **con errores** (`ParcialmenteCorrecto`). Comprobado en preproducción: un registro generado 20 minutos antes de enviarse volvió `ParcialmenteCorrecto`.
+- El validador avisa si es posterior a la fecha del sistema en más de 240 s. Al remitir, la respuesta trae `generation_timestamp_warning` si la fecha se aleja más de 240 s de la hora actual.
+- Por eso la fecha fija solo sirve para reenviar **un registro cuya respuesta no recibiste**. En cualquier otro reintento (un fallo local, un rechazo, un reenvío programado horas después), genera la fecha de nuevo con la hora actual.
 - El `previous` y el resto de datos también deben ser los mismos del primer intento.
 
 Ejemplo: [`IdempotentResendExample.java`](https://github.com/squareetlabs/verifactu-sdk/blob/main/src/test/java/com/squareetlabs/verifactu/examples/IdempotentResendExample.java).

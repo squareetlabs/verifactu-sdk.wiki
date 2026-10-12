@@ -17,6 +17,7 @@ En modo NO VERI\*FACTU (`submittedToAeat = false`) no hay respuesta de la AEAT: 
 | `status` | `success` o `error` |
 | `message` | Descripción del error (solo con `status=error`) |
 | `timeout` | `true` si se agotó el tiempo de espera de la llamada a la AEAT (solo con `status=error`): el registro pudo llegar a registrarse, reenvíalo sin cambios |
+| `generation_timestamp_warning` | Texto con el aviso si la fecha de generación se aleja más de 240 s de la hora actual al remitir: la AEAT acepta el registro con errores (código 2004) |
 | `validation_errors` | Lista de errores de la validación local (solo si falló) |
 | `aeat_status` | `Correcto`, `ParcialmenteCorrecto`, `Incorrecto` (o `NoRemitido` en NO VERI\*FACTU) |
 | `csv`, `hash`, `hashInput`, `number`, `date`, `timestamp`, `submittedToAeat`, `signedXml` | Como en versiones anteriores |

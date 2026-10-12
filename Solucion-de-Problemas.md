@@ -38,6 +38,10 @@ Estás usando `invoice.setIssuedByThirdPartyOrRecipient("T")` sin rellenar `thir
 
 Desde la 1.4.0 un destinatario con país y tipo de documento se envía en el bloque `IDOtro` (ver [Tipos de factura](Tipos-de-Factura)). Si indicas solo nombre y NIF, se envía como NIF español y la validación local exige que sea un NIF válido; un identificador extranjero con NIF-IVA, pasaporte, etc. necesita `new Recipient(nombre, id, "FR", "02")`.
 
+## Aceptado con errores: «Codigo[2004] … FechaHoraHusoGenRegistro debe ser la fecha actual … margen de error de: 240 segundos»
+
+El registro se generó (y se firmó) hace más de 240 s respecto al momento de enviarlo. La AEAT lo acepta, pero con errores (`aeat_status = ParcialmenteCorrecto`). Si lo reenvías con la misma `setGenerationTimestamp` para reproducir el mismo registro, mantienes la fecha vieja y el aviso. Para cualquier reintento que no sea de un envío sin respuesta, genera el registro de nuevo con la hora actual. La respuesta trae `generation_timestamp_warning` para detectarlo.
+
 ## La respuesta es `status=error` con `timeout=true` ("Tiempo de espera agotado")
 
 La AEAT no respondió dentro de `connectTimeoutMillis` (10 s por defecto) o `readTimeoutMillis` (30 s). **El registro pudo llegar a registrarse** aunque la respuesta no llegara: reenvíalo sin cambios, con la misma fecha de generación (`setGenerationTimestamp`) y el mismo `previous`, y trata un duplicado como un posible acierto (ver [Respuesta de la AEAT](Respuesta-de-la-AEAT) y [Encadenamiento y hash](Encadenamiento-y-Hash)). Si guardas el registro en una transacción de base de datos, mantén los timeouts por debajo del tiempo de espera de bloqueo de tu base de datos. Puedes ajustarlos con `setConnectTimeoutMillis` y `setReadTimeoutMillis`.
