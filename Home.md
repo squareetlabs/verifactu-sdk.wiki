@@ -16,6 +16,7 @@ Todos los ejemplos de código de estas páginas tienen su equivalente **compilab
 - [Respuesta de la AEAT](Respuesta-de-la-AEAT)
 - [Generación de QR](Generacion-de-QR)
 - [Firma digital XAdES](Firma-Digital-XAdES)
+- [Registro de eventos](Registro-de-Eventos)
 - [Solución de problemas](Solucion-de-Problemas)
 
 ## Alcance y limitaciones
